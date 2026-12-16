@@ -1,0 +1,34 @@
+name: Daily Shopping Scoop
+
+on:
+  schedule:
+    - cron: "17 1 * * *"   # ~06:47 IST daily, so it's ready well before the phone sends it
+  workflow_dispatch: {}     # "Run workflow" button for manual tests
+
+permissions:
+  contents: write
+
+jobs:
+  scoop:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - run: pip install anthropic
+
+      - name: Research and build today's page + message
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scoop.py
+
+      - name: Publish
+        run: |
+          git config user.name "scoop-bot"
+          git config user.email "scoop-bot@users.noreply.github.com"
+          git add docs
+          git commit -m "Scoop for $(TZ=Asia/Kolkata date +%F)" || echo "nothing to commit"
+          git push
