@@ -14,6 +14,7 @@ import json
 import os
 import re
 from pathlib import Path
+from urllib.parse import quote
 
 
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
@@ -85,7 +86,7 @@ OUTPUT: after researching, reply with ONLY a JSON object inside <json></json> ta
 def research(recent_titles):
     import anthropic
 
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(api_key=os.environ["ANTHROPIC_API_KEY"].strip())
     system = SYSTEM_PROMPT.format(
         today=TODAY.strftime("%d %b %Y"),
         weekday=TODAY.strftime("%A"),
@@ -135,7 +136,6 @@ KIND_EMOJI = {"opening": "✨", "launch": "🆕", "offer": "🏷️", "exhibitio
 
 def render(data):
     e = html.escape
-    days_to_diwali = None  # simple hook for festive countdowns later
     sections = []
     for zone, label in ZONES:
         items = [i for i in data["items"] if i.get("zone") == zone]
@@ -217,7 +217,10 @@ def build():
     LATEST.write_text(json.dumps({"date": TODAY.isoformat(), "file": fname,
                                   "teaser": data.get("teaser", ""),
                                   "count": len(data["items"])}))
-    (DOCS / "message.txt").write_text(message_text(data, fname), encoding="utf-8")
+    msg = message_text(data, fname)
+    (DOCS / "message.txt").write_text(msg, encoding="utf-8")
+    # Same text, URL-encoded, so the phone can append it to a wa.me link as-is.
+    (DOCS / "message_encoded.txt").write_text(quote(msg), encoding="utf-8")
     print(f"Built {fname} with {len(data['items'])} items")
 
 
