@@ -2,7 +2,11 @@ name: Daily Shopping Scoop
 
 on:
   schedule:
-    - cron: "17 1 * * *"   # ~06:47 IST daily, so it's ready well before the phone sends it
+    # GitHub often starts scheduled runs late, so there are three tries (IST 5:17, 6:17, 7:17).
+    # Only the first one that runs does the research; the others skip.
+    - cron: "47 23 * * *"
+    - cron: "47 0 * * *"
+    - cron: "47 1 * * *"
   workflow_dispatch: {}     # "Run workflow" button for manual tests
 
 permissions:
